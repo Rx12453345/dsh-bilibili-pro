@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2
+
+- Compatibility release only; production logic is unchanged. `engines.dsh` now declares `^0.3.0-rc.5 || ^0.4.0-alpha.2`, so both DSH 0.3.0-rc.5 and DSH 0.4.0-alpha.2 satisfy the plugin's declared DSH requirement.
+- Peer dependencies now cover both target runtimes: `@deepseek-ai/dsh-tools` `^0.3.0-rc.5 || ^0.4.0-alpha.2`, `@deepseek-ai/cordis` `^4.0.4 || ^4.2.2-alpha.4`, and `@deepseek-ai/schemastery` `^3.18.4 || ^3.20.2-alpha.4`. For cordis and schemastery, the first arm keeps the previously declared range, which already accepts the stable versions shipped with DSH 0.3.0-rc.5 (cordis 4.2.1, schemastery 3.20.1); the prerelease arm accepts the versions shipped with DSH 0.4.0-alpha.2 (cordis 4.2.2-alpha.4, schemastery 3.20.2-alpha.4).
+- `package-lock.json` was refreshed with npm: the root package version, `engines`, and peer ranges now match `package.json`, and the recorded peer tree resolves to the DSH 0.4.0-alpha.2 version set. Runtime dependencies are unchanged (`qrcode-generator` only).
+- Both README banners and install example tarball names, and the `bilibili-video-analysis` skill metadata, now read 0.3.2. Both READMEs also state the declared DSH and peer compatibility.
+- No production code or tests changed; the suite still contains 187 tests, all passing with `npm run test:inprocess`.
+
 ## 0.3.1
 
 - Test hardening only; production code is unchanged. A new all-ASCII fixture (`word0` … `word199`, each 5–7 characters) pins `packParts()` to the count-based `blockRanges()`. Because `joinSegments()` inserts a space at every ASCII boundary, the old character walk consumed extra segments and misaligned every later range, so this regression now fails loudly instead of staying green.

@@ -1,6 +1,6 @@
 {
   "name": "dsh-bilibili-pro",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "type": "module",
   "description": "Bilibili video analysis for DeepSeek Harness: validated subtitle track, paged/searchable transcript, picture-driven frame capture, and optional vision descriptions.",
   "license": "MIT",
@@ -32,9 +32,9 @@
     "qrcode-generator": "^2.0.4"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.4",
-    "@deepseek-ai/schemastery": "^3.18.4",
-    "@deepseek-ai/dsh-tools": "^0.2.0-rc.1"
+    "@deepseek-ai/cordis": "^4.0.4 || ^4.2.2-alpha.4",
+    "@deepseek-ai/schemastery": "^3.18.4 || ^3.20.2-alpha.4",
+    "@deepseek-ai/dsh-tools": "^0.3.0-rc.5 || ^0.4.0-alpha.2"
   },
   "keywords": [
     "dsh",
@@ -61,6 +61,7 @@
   },
   "homepage": "https://github.com/Rx12453345/dsh-bilibili-pro#readme",
   "engines": {
-    "node": "^22.19 || >=24"
+    "node": "^22.19 || >=24",
+    "dsh": "^0.3.0-rc.5 || ^0.4.0-alpha.2"
   }
 }
