@@ -19,11 +19,11 @@ metadata:
 | `bilibili_transcript_search` | 在文稿里做纯子串检索，返回时间、part 编号与上下文 |
 | `bilibili_frames` | 按显式 `timestamps` 定向抓帧，或自动场景变化 + 均匀补帧；返回帧图绝对路径与最近字幕；可选 `vision` 返回画面描述与 `citation_hint` |
 | `bilibili_video_info` | 元信息、字幕轨道清单、B站 AI 总结；**视频无字幕时默认附带评论区长评摘要**（降级来源）；完整评论区用 `bilibili_comments` |
-| `bilibili_comments` | 独立读评论区：`page`（每页最多 20 条）、`limit`、`sort: hot\|time`、`min_likes` / `min_length` 过滤、`replies` 附带最多 N 条子评论、`out` 落盘 Markdown；评论是读者观点，要与视频原话分开标注 |
+| `bilibili_comments` | 独立读评论区：`page`（每页最多 20 条，分页走当前 WBI 游标接口，首页含置顶评论）、`limit`、`sort: hot\|time`、`min_likes` / `min_length` 过滤、`replies` 附带最多 N 条子评论、`out` 落盘 Markdown；遇风控明确报错而不是返回空页；评论是读者观点，要与视频原话分开标注 |
 | `bilibili_transcribe` | 无字幕兜底：默认 B站必剪（Bcut）ASR，无需登录/本地模型；先下载最低码率音轨再分片上传，长视频同样适用；落盘同款分段 bundle（`source: "asr"`），默认返回 manifest + 第 1 段；Bcut 失败时复用已安装的 faster-whisper 运行时，没有则返回 `needs_asr_runtime` |
 | `bilibili_asr_setup` | 可选 faster-whisper 运行时：`status` / `install` / `remove`，`mode: persistent \| temporary`；只有被调用时才安装，长期运行时删除需 `confirm: true` |
 | `bilibili_cover` | 下载封面到本地（默认 `<outDir>/<BVID>/cover.jpg`，可用 `out` 指定），返回本地路径、类型和字节数；报告嵌入本地文件，不热链 |
-| `bilibili_series` | 分页列 UP 投稿 / 合集系列 / 合集内视频；`uploads` 与 `videos` 可按 `limit`（默认 30，最大 500）跨页获取，返回 `total` / `returned` / `truncated`。`uploads` 需要登录，`collections` / `videos` 匿名可用 |
+| `bilibili_series` | 分页列 UP 投稿 / 合集系列 / 合集内视频；`uploads` 与 `videos` 可按 `limit`（默认 30，最大 500）跨页获取，返回 `total` / `returned` / `truncated`。`uploads` 需要登录（未登录会被拒绝，也可能触发 HTTP 412 / 业务码 -352 风控）；`collections` / `videos` 匿名可用 |
 | `bilibili_search` | 站内搜视频：`query`、`page`、`order: totalrank\|pubdate\|click`；返回去掉高亮 HTML 的标题、BV、UP、规范化时长、链接与播放等，用于找补档、切片、直播回放；遇风控挑战会明确报错，不当作空结果 |
 | `bilibili_login` | 扫码登录，Cookie 存到 `$DSH_HOME/bilibili-cookies.json` |
 
@@ -45,7 +45,7 @@ metadata:
 6. **写 HTML**：读 `reference/template.html`，填充后写到 `bilibili/<bvid>/<slug>.html`；交付时用 `present` 给出文件卡片。
    - 如果启用了 vision，并且有 `citation_hint: "suitable"` 的帧，按“画面画廊”一节插入 1–2 张；没有合适画面就删除模板里的 `#frames` 整节。
 
-批量任务：`bilibili_series` 列出视频后，对其中每条重复第 1–6 步；一次只汇总用户点名的那几集，不要默默扩大范围。`kind: "uploads"` 需要登录（匿名返回 -101）；`collections` 与合集内 `videos` 匿名可用。需要更多投稿时把 `limit` 提到 100–500，工具会跨页获取并返回 `truncated`。
+批量任务：`bilibili_series` 列出视频后，对其中每条重复第 1–6 步；一次只汇总用户点名的那几集，不要默默扩大范围。`kind: "uploads"` 需要登录（未登录会被拒绝，也可能是 HTTP 412 或业务码 -352 等风控响应）；`collections` 与合集内 `videos` 匿名可用。需要更多投稿时把 `limit` 提到 100–500，工具会跨页获取并返回 `truncated`。
 
 ## 原片找不到 / 找补档
 

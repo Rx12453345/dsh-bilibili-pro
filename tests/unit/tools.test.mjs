@@ -138,6 +138,9 @@ test('bilibili_transcribe exposes the Bcut paged-transcript parameters', () => {
   const series = tools().find((tool) => tool.name === 'bilibili_series')
   assert.match(frames.description, /requires the stored sign-in/)
   assert.match(series.description, /"uploads" needs the stored sign-in/)
+  assert.match(series.description, /risk control/)
+  assert.match(series.description, /HTTP 412/)
+  assert.doesNotMatch(series.description, /answers code -101/)
 })
 
 test('bilibili_asr_setup exposes the runtime actions and modes', () => {

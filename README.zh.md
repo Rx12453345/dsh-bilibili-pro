@@ -25,7 +25,7 @@ B站 对未登录用户隐藏 AI 字幕，插件走官方扫码登录流程并�
 | `bilibili_asr_setup` | 可选 faster-whisper 运行时的 `status` / `install` / `remove`，`mode: persistent \| temporary`；只有被调用时才安装，删除长期运行时需要 `confirm: true` |
 | `bilibili_frames` | 按显式时间点或自动场景变化/均匀补帧抓取 JPEG，附最近字幕；可选视觉描述。需要已保存的登录态（匿名请求 playurl 返回 -101） |
 | `bilibili_cover` | 下载封面到本地并校验图片类型；默认 `<outDir>/<BVID>/cover.jpg`，可用 `out` 指定路径 |
-| `bilibili_series` | 分页列 UP 投稿 / 合集系列 / 合集内视频，`uploads` 与 `videos` 可按 `limit`（1–500）跨页拉取并返回 `total` / `returned` / `truncated`。`uploads` 需要登录；`collections` / `videos` 匿名可用 |
+| `bilibili_series` | 分页列 UP 投稿 / 合集系列 / 合集内视频，`uploads` 与 `videos` 可按 `limit`（1–500）跨页拉取并返回 `total` / `returned` / `truncated`。`uploads` 需要登录：未登录会被拒绝，也可能触发风控（例如 HTTP 412 或业务码 -352）；`collections` / `videos` 匿名可用 |
 | `bilibili_search` | B站站内视频搜索：`query`、`page`、`order`（综合/最新/最多播放），返回去掉高亮 HTML 的标题、BV、UP、规范化时长、链接与播放等统计 |
 | `bilibili_login` | 扫码登录（`start` / `poll` / `status` / `logout`） |
 
@@ -109,7 +109,7 @@ BILIBILI_SESSDATA=你的_sessdata
 
 ## 评论区、封面、站内搜索与分页
 
-- `bilibili_comments({ url, page, limit, sort, min_likes, min_length, replies, out })`：按 `hot`（默认）或 `time` 读评论区，单页最多 20 条；`min_likes` / `min_length` 过滤，`replies` 为每条顶层评论附带最多 N 条子评论（默认 0，最多 10），`out` 可落盘 Markdown。评论是读者观点，报告中要与视频原话分开标注。
+- `bilibili_comments({ url, page, limit, sort, min_likes, min_length, replies, out })`：按 `hot`（默认）或 `time` 读评论区，单页最多 20 条；分页来自 B站当前的 WBI 签名游标接口，第一页会合并置顶评论，`has_more` 以平台返回的列表结束游标为准。`min_likes` / `min_length` 过滤，`replies` 为每条顶层评论附带最多 N 条子评论（默认 0，最多 10），`out` 可落盘 Markdown。`total` 是 B站返回的评论数（和网页一致，包含子评论）。遇风控（例如业务码 -352 或 HTTP 412）会明确报错，不会伪装成空页。评论是读者观点，报告中要与视频原话分开标注。
 - `bilibili_cover({ url, out? })`：通过现有 HTTP 客户端下载封面并校验图片类型；省略 `out` 时保存到 `<outDir>/<BVID>/cover.jpg`，报告里用相对路径嵌入，不热链 B站图片。
 - `bilibili_search({ query, page, order })`：站内搜视频，`order` 支持 `totalrank`（默认）、`pubdate`、`click`；返回去掉关键词高亮 HTML 的标题、BV号、UP、规范化时长（秒 + `mm:ss`/`h:mm:ss`）、链接、播放/弹幕/收藏等。适合寻找补档、切片或直播回放。遇到风控挑战（包括 `code 0` 但只带 `data.v_voucher`）时会明确报错，不伪装成“没有结果”。
 - `bilibili_series` 的 `uploads` 与合集 `videos` 现在会从第一页起连续翻页，直到达到 `limit`（默认 30，最大 500）或没有更多；返回值带 `total` / `returned` / `truncated`。`collections` 行为不变。
@@ -215,7 +215,7 @@ bilibili_search({ query: "视频标题 补档", order: "pubdate" })
 - Bcut 是 B站 的服务。分片上传路径没有观测到时长上限——9、30、66 分钟的视频都通过——但某个具体音频仍可能失败：音频下载失败、分片上传失败，或 poll 到 `state 3`。这三种失败都由可选本地兜底覆盖。
 - 可选 faster-whisper 兜底不随插件打包：首次本地使用要下载模型，转写质量取决于模型规格；`small` 是速度与准确度的折中。Bcut 输出通常没有标点；faster-whisper 会带标点，但两者都可能出现同音错字。
 - B站 限流较严，抽取失败通常是暂时的。
-- 评论区、站内搜索与 UP 投稿列表同样受 B站风控影响；保存的登录态与匿名设备号可能降低触发概率，但不保证完全豁免。
+- 评论区、站内搜索与 UP 投稿列表（需要登录）同样受 B站风控影响；未登录读取投稿可能直接被拒绝，也可能返回 HTTP 412 或业务码 -352 等风控响应。保存的登录态与匿名设备号可能降低触发概率，但不保证完全豁免。
 - 多分P视频按 `page` 参数一集一集处理。
 
 ## 上游与归属

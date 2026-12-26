@@ -29,7 +29,7 @@ Bilibili hides AI subtitles from signed-out clients, so the plugin signs in thro
 | `bilibili_asr_setup` | The optional faster-whisper runtime: `status` / `install` / `remove`, `mode: persistent \| temporary`. Installs only when called; persistent removal needs `confirm: true` |
 | `bilibili_frames` | Capture JPEG frames at explicit moments or at automatic scene-change/even-interval points, with the nearest subtitle line and optional vision descriptions. Needs the stored sign-in (playurl answers -101 signed out) |
 | `bilibili_cover` | Download the cover locally and validate that it is an image; defaults to `<outDir>/<BVID>/cover.jpg`, with `out` for an explicit path |
-| `bilibili_series` | List an UP's uploads, collections (合集/系列), or videos inside a collection; `uploads` and collection `videos` walk pages up to `limit` (1-500) and return `total` / `returned` / `truncated`. Uploads need the stored sign-in; collections/videos work signed out |
+| `bilibili_series` | List an UP's uploads, collections (合集/系列), or videos inside a collection; `uploads` and collection `videos` walk pages up to `limit` (1-500) and return `total` / `returned` / `truncated`. Uploads need the stored sign-in: signed-out calls are rejected or may hit risk control (for example HTTP 412 or code -352); collections/videos work signed out |
 | `bilibili_search` | Site-wide Bilibili video search with `query`, `page`, and `order` (relevance/newest/most played); returns highlight-free titles, BV ids, UP, normalized durations, links, and counters |
 | `bilibili_login` | QR sign-in (`start` / `poll` / `status` / `logout`) |
 
@@ -112,7 +112,7 @@ Human-uploaded (CC) tracks are preferred over machine-generated ones for the sam
 
 ## Comments, covers, search and pagination
 
-- `bilibili_comments({ url, page, limit, sort, min_likes, min_length, replies, out })` reads one page of up to 20 top-level comments, ordered `hot` (default) or `time`. `min_likes` / `min_length` filter the page, `replies` attaches at most N child replies per returned top-level comment (default 0, maximum 10), and `out` writes the Markdown. Comments are reader viewpoints and must be labelled separately from the video's own words.
+- `bilibili_comments({ url, page, limit, sort, min_likes, min_length, replies, out })` reads one page of up to 20 top-level comments, ordered `hot` (default) or `time`. Pages come from Bilibili's current WBI-signed cursor endpoint; the first page also includes the pinned comment when there is one, and `has_more` follows the platform's end-of-list cursor. `min_likes` / `min_length` filter the page, `replies` attaches at most N child replies per returned top-level comment (default 0, maximum 10), and `out` writes the Markdown. `total` is the comment count Bilibili reports (it includes child replies, as the website's count does). A risk-control rejection (for example code -352 or HTTP 412) is reported as an explicit error, never as an empty page. Comments are reader viewpoints and must be labelled separately from the video's own words.
 - `bilibili_cover({ url, out? })` downloads the cover through the shared HTTP client and verifies the response is an image. Without `out` it writes to `<outDir>/<BVID>/cover.jpg`; reports embed a relative local path instead of hotlinking Bilibili images.
 - `bilibili_search({ query, page, order })` searches the public video index with `totalrank` (default), `pubdate`, or `click`. Titles have `<em>` highlight markup and HTML entities stripped; durations are returned as seconds plus `mm:ss`/`h:mm:ss`, with links and play/danmaku/favorite counters. It is intended for finding reuploads, clips or live replays. A risk-control challenge (including `code 0` with `data.v_voucher`) is reported as an explicit error rather than an empty result.
 - `bilibili_series` `uploads` and collection `videos` now fetch consecutive pages until `limit` (default 30, maximum 500) or the end, returning `total` / `returned` / `truncated`. `collections` behavior is unchanged.
@@ -218,7 +218,7 @@ bilibili_search({ query: "video title reupload", order: "pubdate" })
 - Bcut is a Bilibili service. The chunked-upload path has no observed duration cap — 9-, 30- and 66-minute videos all succeeded — but a particular audio can still fail: the audio download, a chunked upload, or the poll (`state 3`). Any of those failures is what the optional local fallback covers.
 - The optional faster-whisper fallback is not bundled: it downloads a model on first local use, and transcription quality tracks the chosen model; `small` is a speed/accuracy compromise. Bcut output usually has no punctuation; faster-whisper adds punctuation but both can mis-hear homophones.
 - Bilibili rate-limits aggressively; a failed extraction is usually temporary.
-- Comment pages, site-wide search and upload listings share Bilibili's risk control; saved credentials and anonymous device ids may help but do not guarantee exemption.
+- Comment pages, site-wide search and upload listings (which need sign-in) share Bilibili's risk control; signed-out upload listings may be rejected outright or return risk-control responses such as HTTP 412 or code -352. Saved credentials and anonymous device ids may help but do not guarantee exemption.
 - Multi-part videos are summarized one part at a time through the `page` argument.
 
 ## Upstream and attribution
