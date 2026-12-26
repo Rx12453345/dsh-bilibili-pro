@@ -23,6 +23,7 @@ test('the registry exposes the expected tools', () => {
     'bilibili_cover',
     'bilibili_frames',
     'bilibili_login',
+    'bilibili_search',
     'bilibili_series',
     'bilibili_subtitles',
     'bilibili_transcribe',
@@ -48,6 +49,14 @@ test('bilibili_comments exposes paging, sorting, filters and reply controls', ()
     assert.ok(comments.parameters.properties[key], `missing ${key}`)
   }
   assert.deepEqual(comments.parameters.properties.sort.enum, ['hot', 'time'])
+})
+
+test('bilibili_search exposes query, page and order controls', () => {
+  const search = tools().find((tool) => tool.name === 'bilibili_search')
+  assert.ok(search)
+  assert.deepEqual(search.parameters.required, ['query'])
+  assert.deepEqual(search.parameters.properties.order.enum, ['totalrank', 'pubdate', 'click'])
+  assert.equal(typeof search.parameters.properties.page.description, 'string')
 })
 
 test('bilibili_frames exposes its capture parameters', () => {
