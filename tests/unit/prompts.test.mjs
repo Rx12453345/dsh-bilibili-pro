@@ -100,7 +100,7 @@ test('apply publishes the two-pass section through optional injection', () => {
   plugin.apply(ctx, plugin.Config({}))
 
   assert.deepEqual(injected, ['systemPrompt'])
-  assert.equal(tools.length, 10)
+  assert.equal(tools.length, 11)
   assert.equal(sections.length, 1)
   assert.equal(sections[0].name, 'tool:bilibili_frames')
   assert.equal(sections[0].order, 160)

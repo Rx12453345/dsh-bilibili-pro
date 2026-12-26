@@ -19,6 +19,7 @@ test('the registry exposes the expected tools', () => {
   const names = tools().map((tool) => tool.name).sort()
   assert.deepEqual(names, [
     'bilibili_asr_setup',
+    'bilibili_comments',
     'bilibili_cover',
     'bilibili_frames',
     'bilibili_login',
@@ -37,6 +38,16 @@ test('bilibili_cover exposes its output path parameter', () => {
   assert.deepEqual(cover.parameters.required, ['url'])
   assert.equal(typeof cover.parameters.properties.out.description, 'string')
   assert.deepEqual(cover.parameters.properties.out.type, 'string')
+})
+
+test('bilibili_comments exposes paging, sorting, filters and reply controls', () => {
+  const comments = tools().find((tool) => tool.name === 'bilibili_comments')
+  assert.ok(comments)
+  assert.deepEqual(comments.parameters.required, ['url'])
+  for (const key of ['url', 'page', 'limit', 'sort', 'min_likes', 'min_length', 'replies', 'out']) {
+    assert.ok(comments.parameters.properties[key], `missing ${key}`)
+  }
+  assert.deepEqual(comments.parameters.properties.sort.enum, ['hot', 'time'])
 })
 
 test('bilibili_frames exposes its capture parameters', () => {
