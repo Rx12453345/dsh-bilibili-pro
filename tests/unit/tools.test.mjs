@@ -15,10 +15,11 @@ function tools() {
   })
 }
 
-test('the registry exposes the nine expected tools', () => {
+test('the registry exposes the expected tools', () => {
   const names = tools().map((tool) => tool.name).sort()
   assert.deepEqual(names, [
     'bilibili_asr_setup',
+    'bilibili_cover',
     'bilibili_frames',
     'bilibili_login',
     'bilibili_series',
@@ -28,6 +29,14 @@ test('the registry exposes the nine expected tools', () => {
     'bilibili_transcript_search',
     'bilibili_video_info',
   ])
+})
+
+test('bilibili_cover exposes its output path parameter', () => {
+  const cover = tools().find((tool) => tool.name === 'bilibili_cover')
+  assert.ok(cover)
+  assert.deepEqual(cover.parameters.required, ['url'])
+  assert.equal(typeof cover.parameters.properties.out.description, 'string')
+  assert.deepEqual(cover.parameters.properties.out.type, 'string')
 })
 
 test('bilibili_frames exposes its capture parameters', () => {
