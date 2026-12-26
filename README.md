@@ -2,9 +2,11 @@
 
 English | [中文](README.zh.md)
 
-> dsh-bilibili-pro 0.3.2: validated AI/CC subtitles with a lossless, disk-backed
+> dsh-bilibili-pro 0.4.0: validated AI/CC subtitles with a lossless, disk-backed
 > transcript pagination layer (`parts`, cursor, time index, gaps) plus keyword
-> search, picture-driven frame capture with optional vision descriptions, and a
+> search, picture-driven frame capture with optional vision descriptions, a
+> standalone comment reader, offline cover download, paginated channel listings,
+> WBI-signed video search, and a
 > no-subtitle ASR chain: **Bcut (必剪) first**, with an **optional** on-demand
 > faster-whisper fallback. No faster-whisper package, virtualenv or model is
 > bundled. Attribution for both upstream packages is in `NOTICE` and
@@ -21,11 +23,14 @@ Bilibili hides AI subtitles from signed-out clients, so the plugin signs in thro
 | `bilibili_subtitles` | Extract the AI/CC subtitle track as a timestamped transcript; validates before returning, supports bilingual merge, and renders Markdown, text, SRT, ASS, LRC, or JSON |
 | `bilibili_transcript_part` | Read one bounded part of the saved transcript by `part` or `cursor` (no re-fetch); `max_chars` repacks at another size and the returned cursor carries that packing |
 | `bilibili_transcript_search` | Literal keyword search over the saved transcript, returning the time, part number, and surrounding context of each hit |
-| `bilibili_video_info` | Metadata (title, UP, duration, description, stats, parts), the subtitle tracks the platform lists, Bilibili's own AI summary, and — when a video has no track — the comment section's long, well-liked "课代表" comments as a fallback source |
+| `bilibili_video_info` | Metadata (title, UP, duration, description, stats, parts), the subtitle tracks the platform lists, Bilibili's own AI summary, and — when a video has no track — the comment section's long, well-liked "课代表" comments as a fallback source; use `bilibili_comments` for a full comment page |
+| `bilibili_comments` | Standalone comment section: paging, `hot`/`time` ordering, minimum likes/length filters, optional child replies, and Markdown output |
 | `bilibili_transcribe` | No-subtitle fallback: Bcut (必剪) ASR first — no sign-in, no local model. Downloads the lowest-bitrate DASH audio and uploads it in parts (no ffmpeg); long videos are supported. `provider: auto` falls back to an already-installed faster-whisper runtime; with none installed it returns `status: "needs_asr_runtime"` instead of writing an empty bundle |
 | `bilibili_asr_setup` | The optional faster-whisper runtime: `status` / `install` / `remove`, `mode: persistent \| temporary`. Installs only when called; persistent removal needs `confirm: true` |
 | `bilibili_frames` | Capture JPEG frames at explicit moments or at automatic scene-change/even-interval points, with the nearest subtitle line and optional vision descriptions. Needs the stored sign-in (playurl answers -101 signed out) |
-| `bilibili_series` | List one UP's recent uploads, their collections (合集/系列), or the videos inside one collection, to plan batch work. Uploads need the stored sign-in; collections/videos work signed out |
+| `bilibili_cover` | Download the cover locally and validate that it is an image; defaults to `<outDir>/<BVID>/cover.jpg`, with `out` for an explicit path |
+| `bilibili_series` | List an UP's uploads, collections (合集/系列), or videos inside a collection; `uploads` and collection `videos` walk pages up to `limit` (1-500) and return `total` / `returned` / `truncated`. Uploads need the stored sign-in; collections/videos work signed out |
+| `bilibili_search` | Site-wide Bilibili video search with `query`, `page`, and `order` (relevance/newest/most played); returns highlight-free titles, BV ids, UP, normalized durations, links, and counters |
 | `bilibili_login` | QR sign-in (`start` / `poll` / `status` / `logout`) |
 
 ![A generated summary report](https://raw.githubusercontent.com/Adamaik/dsh-zcode-plugins/main/packages/bilibili-summary/docs/preview.png)
@@ -47,9 +52,9 @@ npm pack --pack-destination dist
 dsh plugin --profile <profile> add ./dist/dsh-bilibili-pro-<version>.tgz
 ```
 
-`npm pack` names the tarball after the version in `package.json` and prints the filename it wrote (for example `dsh-bilibili-pro-0.3.2.tgz`); replace `dsh-bilibili-pro-<version>.tgz` with that filename. Keep `dist/` after installing: the profile records the tarball path.
+`npm pack` names the tarball after the version in `package.json` and prints the filename it wrote (for example `dsh-bilibili-pro-0.4.0.tgz`); replace `dsh-bilibili-pro-<version>.tgz` with that filename. Keep `dist/` after installing: the profile records the tarball path.
 
-This release declares compatibility with DeepSeek Harness `0.3.0-rc.5` and `0.4.0-alpha.2` (`engines.dsh`: `^0.3.0-rc.5 || ^0.4.0-alpha.2`); the `@deepseek-ai/cordis`, `@deepseek-ai/schemastery`, and `@deepseek-ai/dsh-tools` peer ranges cover both runtimes.
+Plugin `0.4.0` supports DeepSeek Harness `0.3.0-rc.5` and `0.4.0-alpha.2` (`engines.dsh`: `^0.3.0-rc.5 || ^0.4.0-alpha.2`); the `@deepseek-ai/cordis`, `@deepseek-ai/schemastery`, and `@deepseek-ai/dsh-tools` peer ranges cover both runtimes.
 
 On the desktop app, **Settings → Plugins → install from a local tarball** can be used instead of the CLI command. Keep FFmpeg on `PATH` for frame capture and local audio conversion.
 
@@ -104,6 +109,13 @@ Keyword matching covers CJK fragments (2–4 characters) and Latin tokens (3+ ch
 5. Optional local fallback: if Bcut fails, `bilibili_transcribe` reuses an already-installed faster-whisper runtime. With none installed it returns `status: "needs_asr_runtime"` with the two install choices below — it never downloads on its own.
 
 Human-uploaded (CC) tracks are preferred over machine-generated ones for the same language, and every step that used a fallback marks the source in the report.
+
+## Comments, covers, search and pagination
+
+- `bilibili_comments({ url, page, limit, sort, min_likes, min_length, replies, out })` reads one page of up to 20 top-level comments, ordered `hot` (default) or `time`. `min_likes` / `min_length` filter the page, `replies` attaches at most N child replies per returned top-level comment (default 0, maximum 10), and `out` writes the Markdown. Comments are reader viewpoints and must be labelled separately from the video's own words.
+- `bilibili_cover({ url, out? })` downloads the cover through the shared HTTP client and verifies the response is an image. Without `out` it writes to `<outDir>/<BVID>/cover.jpg`; reports embed a relative local path instead of hotlinking Bilibili images.
+- `bilibili_search({ query, page, order })` searches the public video index with `totalrank` (default), `pubdate`, or `click`. Titles have `<em>` highlight markup and HTML entities stripped; durations are returned as seconds plus `mm:ss`/`h:mm:ss`, with links and play/danmaku/favorite counters. It is intended for finding reuploads, clips or live replays. A risk-control challenge (including `code 0` with `data.v_voucher`) is reported as an explicit error rather than an empty result.
+- `bilibili_series` `uploads` and collection `videos` now fetch consecutive pages until `limit` (default 30, maximum 500) or the end, returning `total` / `returned` / `truncated`. `collections` behavior is unchanged.
 
 ## Bilingual tracks and formats
 
@@ -192,6 +204,10 @@ bilibili_asr_setup({ action: "status" })                               # both ru
 bilibili_asr_setup({ action: "install", mode: "temporary", out_dir: "bili-out" })
 bilibili_asr_setup({ action: "remove", mode: "temporary" })
 bilibili_series({ url: "https://space.bilibili.com/588699709", kind: "collections" })
+bilibili_series({ url: "https://space.bilibili.com/588699709", kind: "uploads", limit: 200 })
+bilibili_comments({ url: "BV1puH46qE5x", sort: "hot", limit: 10, min_likes: 20, replies: 2, out: "bilibili/BV1puH46qE5x/comments.md" })
+bilibili_cover({ url: "BV1puH46qE5x", out: "bilibili/BV1puH46qE5x/frames/cover.jpg" })
+bilibili_search({ query: "video title reupload", order: "pubdate" })
 ```
 
 `bilibili_subtitles` returns the video record, the chosen track, validation/coverage stats, the on-disk manifest, and one bounded `part` plus `next_cursor` by default; pass `legacy_full: true` for the old full `timeline`/`transcript`/`segments` shape. `bilibili_transcript_part` and `bilibili_transcript_search` read the saved bundle (following a repacked cursor restores its packing). `bilibili_transcribe` uses the same paged bundle, so the same part/search tools work on ASR results; its `source` is `asr` and `asr.provider` is `bcut` or `faster-whisper`.
@@ -202,6 +218,7 @@ bilibili_series({ url: "https://space.bilibili.com/588699709", kind: "collection
 - Bcut is a Bilibili service. The chunked-upload path has no observed duration cap — 9-, 30- and 66-minute videos all succeeded — but a particular audio can still fail: the audio download, a chunked upload, or the poll (`state 3`). Any of those failures is what the optional local fallback covers.
 - The optional faster-whisper fallback is not bundled: it downloads a model on first local use, and transcription quality tracks the chosen model; `small` is a speed/accuracy compromise. Bcut output usually has no punctuation; faster-whisper adds punctuation but both can mis-hear homophones.
 - Bilibili rate-limits aggressively; a failed extraction is usually temporary.
+- Comment pages, site-wide search and upload listings share Bilibili's risk control; saved credentials and anonymous device ids may help but do not guarantee exemption.
 - Multi-part videos are summarized one part at a time through the `page` argument.
 
 ## Upstream and attribution

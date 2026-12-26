@@ -1,9 +1,9 @@
 ---
 name: bilibili-video-analysis
-description: "Analyze a Bilibili video from its validated AI/CC subtitle track, or from Bilibili's Bcut (必剪) ASR when the video has no track (with an optional, user-approved faster-whisper runtime for audio Bcut cannot transcribe), with a lossless paged and searchable transcript and picture-driven frame capture through bilibili_frames, plus optional vision descriptions and citation hints when a local or OpenAI-compatible endpoint is configured. Annotates proper nouns and background that a reader cannot understand out of context. Use when the user shares a bilibili.com, b23.tv, or BV link and asks for a summary, notes, key points, a transcript, highlights, frames, or a written/HTML report; also use when only the subtitle text is wanted, when the transcript must be searched, or when a channel or series must be summarized in batch. Not for other video sites."
+description: "Analyze a Bilibili video from its validated AI/CC subtitle track, or from Bilibili's Bcut (必剪) ASR when the video has no track (with an optional, user-approved faster-whisper runtime for audio Bcut cannot transcribe), with a lossless paged and searchable transcript, picture-driven frame capture through bilibili_frames, optional vision descriptions and citation hints, a standalone comment reader, offline cover download, paginated channel uploads, and site-wide video search. Annotates proper nouns and background that a reader cannot understand out of context. Use when the user shares a bilibili.com, b23.tv, or BV link and asks for a summary, notes, key points, a transcript, highlights, frames, or a written/HTML report; also use when only the subtitle text is wanted, when the transcript must be searched, when comments should be read, when a removed original must be found via reuploads or clips, or when a channel or series must be summarized in batch. Not for other video sites."
 metadata:
   author: dsh-zcode-plugins
-  version: "0.3.2"
+  version: "0.4.0"
 ---
 
 # B站视频汇总
@@ -18,10 +18,13 @@ metadata:
 | `bilibili_transcript_part` | 按 `part` 或 `cursor` 读取文稿的一段（无需重新抓字幕）；可用 `max_chars` 重新切分，返回的 cursor 会带上 packing |
 | `bilibili_transcript_search` | 在文稿里做纯子串检索，返回时间、part 编号与上下文 |
 | `bilibili_frames` | 按显式 `timestamps` 定向抓帧，或自动场景变化 + 均匀补帧；返回帧图绝对路径与最近字幕；可选 `vision` 返回画面描述与 `citation_hint` |
-| `bilibili_video_info` | 元信息、字幕轨道清单、B站 AI 总结；**视频无字幕时默认附带评论区长评**（降级来源） |
+| `bilibili_video_info` | 元信息、字幕轨道清单、B站 AI 总结；**视频无字幕时默认附带评论区长评摘要**（降级来源）；完整评论区用 `bilibili_comments` |
+| `bilibili_comments` | 独立读评论区：`page`（每页最多 20 条）、`limit`、`sort: hot\|time`、`min_likes` / `min_length` 过滤、`replies` 附带最多 N 条子评论、`out` 落盘 Markdown；评论是读者观点，要与视频原话分开标注 |
 | `bilibili_transcribe` | 无字幕兜底：默认 B站必剪（Bcut）ASR，无需登录/本地模型；先下载最低码率音轨再分片上传，长视频同样适用；落盘同款分段 bundle（`source: "asr"`），默认返回 manifest + 第 1 段；Bcut 失败时复用已安装的 faster-whisper 运行时，没有则返回 `needs_asr_runtime` |
 | `bilibili_asr_setup` | 可选 faster-whisper 运行时：`status` / `install` / `remove`，`mode: persistent \| temporary`；只有被调用时才安装，长期运行时删除需 `confirm: true` |
-| `bilibili_series` | 列 UP 的最近投稿 / 合集系列 / 合集内视频，用于批量任务；`uploads` 需要登录，`collections` / `videos` 匿名可用 |
+| `bilibili_cover` | 下载封面到本地（默认 `<outDir>/<BVID>/cover.jpg`，可用 `out` 指定），返回本地路径、类型和字节数；报告嵌入本地文件，不热链 |
+| `bilibili_series` | 分页列 UP 投稿 / 合集系列 / 合集内视频；`uploads` 与 `videos` 可按 `limit`（默认 30，最大 500）跨页获取，返回 `total` / `returned` / `truncated`。`uploads` 需要登录，`collections` / `videos` 匿名可用 |
+| `bilibili_search` | 站内搜视频：`query`、`page`、`order: totalrank\|pubdate\|click`；返回去掉高亮 HTML 的标题、BV、UP、规范化时长、链接与播放等，用于找补档、切片、直播回放；遇风控挑战会明确报错，不当作空结果 |
 | `bilibili_login` | 扫码登录，Cookie 存到 `$DSH_HOME/bilibili-cookies.json` |
 
 ## 取内容：按顺序降级，不要跳步
@@ -38,10 +41,19 @@ metadata:
    - `persistent`：长期安装到 DSH home，venv+模型保留，之后所有视频复用；
    - `temporary`：只为当前视频安装在 `out_dir/.asr-runtime`，转写完成后自动删除。
    等用户明确选择后，调用 `bilibili_asr_setup({ action: "install", mode: "persistent" | "temporary", out_dir? })`，再重试 `bilibili_transcribe({ url })`。用户不想安装时，用 `bilibili_video_info` 的 `aiSummary`（标注"依据 B站 AI 总结"）或 `comments` 评论区长评（标注"依据评论区长评"）写出文档，并说明完整转写需要其他方案。
-5. **写 HTML**：读 `reference/template.html`，填充后写到 `bilibili/<bvid>/<slug>.html`；交付时用 `present` 给出文件卡片。
+5. **评论区补充**：即使视频有字幕，也可以在用户关心“大家怎么说/评价/争议”时主动调用 `bilibili_comments({ url, limit: 10, sort: "hot" })`（可加 `min_likes`、`min_length`、`replies`、`out`）。评论区是**读者观点**，必须在报告或回复中单独标注，不能当作视频内容、原片事实或 B站 AI 总结；引用原话时保留作者与赞数。
+6. **写 HTML**：读 `reference/template.html`，填充后写到 `bilibili/<bvid>/<slug>.html`；交付时用 `present` 给出文件卡片。
    - 如果启用了 vision，并且有 `citation_hint: "suitable"` 的帧，按“画面画廊”一节插入 1–2 张；没有合适画面就删除模板里的 `#frames` 整节。
 
-批量任务：`bilibili_series` 列出视频后，对其中每条重复第 1–5 步；一次只汇总用户点名的那几集，不要默默扩大范围。`kind: "uploads"` 需要登录（匿名返回 -101）；`collections` 与合集内 `videos` 匿名可用。
+批量任务：`bilibili_series` 列出视频后，对其中每条重复第 1–6 步；一次只汇总用户点名的那几集，不要默默扩大范围。`kind: "uploads"` 需要登录（匿名返回 -101）；`collections` 与合集内 `videos` 匿名可用。需要更多投稿时把 `limit` 提到 100–500，工具会跨页获取并返回 `truncated`。
+
+## 原片找不到 / 找补档
+
+原片已下架或 `bilibili_video_info` 取不到时，不要直接把别人的转述当原片：
+
+1. 用 `bilibili_search({ query: "<标题关键词> 补档", order: "pubdate" })` 搜几页，也可换“切片”“直播回放”“搬运”等关键词；
+2. 用 `bilibili_series({ url: "<UP空间链接或BV>", kind: "uploads", limit: 200 })` 翻 UP 的现存投稿（必要时提高到 500），按标题与发布时间找“补档/修改补档”或同期视频；
+3. 找到补档、切片或直播回放时，在报告中明确标注它是转载/切片而非原片；仍然找不到就如实告诉用户“原片取不到”。
 
 ## 长文稿（分段 / 检索）
 
@@ -118,7 +130,7 @@ metadata:
 
 - **只放 `citation_hint: "suitable"` 且 `has_image: true` 的帧**。`unsuitable`、空提示、`has_image: false` 或整次 vision 失败的帧都不要放进报告；没有合适的帧就删除 `#frames` 整节，不要用自动抓帧凑数。
 - **每节 1–2 张**，优先选能补足指代悬空（“这个/如图所示”）、视觉对比、操作界面的画面；不要做全片截图墙。
-- 把选中的 JPEG 复制到报告同目录的 `frames/`，用相对路径 `frames/<file>.jpg`；封面也复制为 `frames/cover.jpg` 并把 `{{COVER}}` 指向它。报告不联网，不要热链 B站图片或封面。
+- 把选中的 JPEG 复制到报告同目录的 `frames/`，用相对路径 `frames/<file>.jpg`；封面用 `bilibili_cover({ url, out: "<报告目录>/frames/cover.jpg" })` 下载到本地，并把 `{{COVER}}` 指向 `frames/cover.jpg`。报告不联网，不要热链 B站图片或封面。
 - 模板里 `#frames` 一节的结构：
 
   ```html
@@ -139,7 +151,7 @@ metadata:
 - 语言：中文；术语、命令、代码保留原文。
 - 结构（模板已备好槽位）：信息卡 → 一句话总结 → 核心要点（3–6 条）→ 时间轴（8–15 个节点，可点击跳转 `?t=秒`）→ **关键画面（可选，仅 suitable，1–2 张/节）** → 关键概念 → **背景注释**（角标悬停即显 + 文末完整清单）→ 金句（原文摘录，标时间）→ 行动清单 → 完整文稿（`<details>` 折叠）。
 - 时间轴节点必须带真实时间戳与 `?t=` 链接；不要编造时间点。
-- **必须区分来源**：官方字幕 / B站 AI 总结 / 评论区长评 / B站必剪 ASR / 本地 faster-whisper（后两者 `source: "asr"`，再看 `asr.provider`），写进信息卡与页脚。本插件的 faster-whisper 是**可选安装**，不要在文档里说它随插件自带。
+- **必须区分来源**：官方字幕 / B站 AI 总结 / 评论区读者观点（含长评）/ B站必剪 ASR / 本地 faster-whisper（后两者 `source: "asr"`，再看 `asr.provider`），写进信息卡与页脚。评论是读者观点而不是视频内容；本插件的 faster-whisper 是**可选安装**，不要在文档里说它随插件自带。
 - 多分P视频：标题与链接标明第几集（`&p=N`），只汇总所请求的那一集。
 - 样式：自包含报告（内联 CSS、无外部资源、无 CDN、不联网；选中的 JPEG 可用报告同目录的相对路径）；浅色/深色都清晰；长文稿折叠；打印友好。
 

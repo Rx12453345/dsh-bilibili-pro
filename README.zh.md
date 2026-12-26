@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-> dsh-bilibili-pro 0.3.2：在 `dsh-bilibili-summary` 0.1.3 的底座上新增无损落盘文稿
+> dsh-bilibili-pro 0.4.0：在 `dsh-bilibili-summary` 0.1.3 的底座上新增无损落盘文稿
 > 分段（`parts`、cursor、时间索引、缺口）与关键词检索、提示词驱动的定向抓帧与可选
 > 视觉描述，以及无字幕视频的 ASR 链：**优先 B站必剪（Bcut）**，并提供**可选的**
 > 按需 faster-whisper 兜底。插件**不内置** faster-whisper、虚拟环境或模型。两个
@@ -19,11 +19,14 @@ B站 对未登录用户隐藏 AI 字幕，插件走官方扫码登录流程并�
 | `bilibili_subtitles` | 抽取官方 AI/CC 字幕为带时间轴的文稿；**校验通过才返回**，支持双语合并，输出 Markdown / 文本 / SRT / ASS / LRC / JSON |
 | `bilibili_transcript_part` | 按 `part` 或 `cursor` 读取已落盘文稿中的一段（无需重新抓字幕）；`max_chars` 可按另一尺寸重切，返回的 cursor 会带上该 packing |
 | `bilibili_transcript_search` | 在已落盘文稿里做纯子串检索，返回每处命中的时间、part 编号与上下文 |
-| `bilibili_video_info` | 视频元信息、字幕轨道列表、B站 AI 总结；**视频无字幕时自动附带评论区长评**（降级来源） |
+| `bilibili_video_info` | 视频元信息、字幕轨道列表、B站 AI 总结；**视频无字幕时自动附带评论区长评**（降级来源）；完整评论区用 `bilibili_comments` |
+| `bilibili_comments` | 独立读评论区：分页、`hot`/`time` 排序、按赞数与长度过滤、可选子评论，支持 Markdown 落盘 |
 | `bilibili_transcribe` | 无字幕兜底：默认走 B站必剪（Bcut）ASR，无需登录、无需本地模型。先下载最低码率 DASH 音轨，再分片上传（不需要 ffmpeg），长视频同样适用；`provider: auto` 在 Bcut 失败时复用已安装的 faster-whisper 运行时，若没有则返回 `status: "needs_asr_runtime"`，不写空 bundle |
 | `bilibili_asr_setup` | 可选 faster-whisper 运行时的 `status` / `install` / `remove`，`mode: persistent \| temporary`；只有被调用时才安装，删除长期运行时需要 `confirm: true` |
 | `bilibili_frames` | 按显式时间点或自动场景变化/均匀补帧抓取 JPEG，附最近字幕；可选视觉描述。需要已保存的登录态（匿名请求 playurl 返回 -101） |
-| `bilibili_series` | 列 UP 的最近投稿 / 合集系列 / 合集内视频，用于批量任务。`uploads` 需要登录；`collections` / `videos` 匿名可用 |
+| `bilibili_cover` | 下载封面到本地并校验图片类型；默认 `<outDir>/<BVID>/cover.jpg`，可用 `out` 指定路径 |
+| `bilibili_series` | 分页列 UP 投稿 / 合集系列 / 合集内视频，`uploads` 与 `videos` 可按 `limit`（1–500）跨页拉取并返回 `total` / `returned` / `truncated`。`uploads` 需要登录；`collections` / `videos` 匿名可用 |
+| `bilibili_search` | B站站内视频搜索：`query`、`page`、`order`（综合/最新/最多播放），返回去掉高亮 HTML 的标题、BV、UP、规范化时长、链接与播放等统计 |
 | `bilibili_login` | 扫码登录（`start` / `poll` / `status` / `logout`） |
 
 ![生成的汇总文档](https://raw.githubusercontent.com/Adamaik/dsh-zcode-plugins/main/packages/bilibili-summary/docs/preview.png)
@@ -45,9 +48,9 @@ npm pack --pack-destination dist
 dsh plugin --profile <profile> add ./dist/dsh-bilibili-pro-<version>.tgz
 ```
 
-`npm pack` 会按 `package.json` 里的版本号命名 tarball，并把写出的文件名打印出来（例如 `dsh-bilibili-pro-0.3.2.tgz`）；把命令里的 `dsh-bilibili-pro-<version>.tgz` 换成那个文件名即可。安装后请保留 `dist/`：profile 记录的是 tarball 路径。
+`npm pack` 会按 `package.json` 里的版本号命名 tarball，并把写出的文件名打印出来（例如 `dsh-bilibili-pro-0.4.0.tgz`）；把命令里的 `dsh-bilibili-pro-<version>.tgz` 换成那个文件名即可。安装后请保留 `dist/`：profile 记录的是 tarball 路径。
 
-本版本声明兼容 DeepSeek Harness `0.3.0-rc.5` 与 `0.4.0-alpha.2`（`engines.dsh`: `^0.3.0-rc.5 || ^0.4.0-alpha.2`）；`@deepseek-ai/cordis`、`@deepseek-ai/schemastery` 与 `@deepseek-ai/dsh-tools` 的 peer 范围同时覆盖这两个运行时。
+插件 `0.4.0` 支持 DeepSeek Harness `0.3.0-rc.5` 与 `0.4.0-alpha.2`（`engines.dsh`: `^0.3.0-rc.5 || ^0.4.0-alpha.2`）；`@deepseek-ai/cordis`、`@deepseek-ai/schemastery` 与 `@deepseek-ai/dsh-tools` 的 peer 范围同时覆盖这两个运行时。
 
 桌面 App 也可以不用 CLI，直接在 **设置 → 插件 → 从本地 tarball 安装**。抓帧和本地音频转码需要
 系统 `PATH` 上有 FFmpeg。
@@ -103,6 +106,13 @@ BILIBILI_SESSDATA=你的_sessdata
 5. 可选本地兜底：Bcut 失败后，`bilibili_transcribe` 会复用**已安装**的 faster-whisper 运行时；若没有，返回 `status: "needs_asr_runtime"` 与两种安装选择，**绝不自动下载**。
 
 同语言下**优先 UP 上传的 CC 字幕**而非 AI 字幕；任何走了降级的来源都会在报告里标注。
+
+## 评论区、封面、站内搜索与分页
+
+- `bilibili_comments({ url, page, limit, sort, min_likes, min_length, replies, out })`：按 `hot`（默认）或 `time` 读评论区，单页最多 20 条；`min_likes` / `min_length` 过滤，`replies` 为每条顶层评论附带最多 N 条子评论（默认 0，最多 10），`out` 可落盘 Markdown。评论是读者观点，报告中要与视频原话分开标注。
+- `bilibili_cover({ url, out? })`：通过现有 HTTP 客户端下载封面并校验图片类型；省略 `out` 时保存到 `<outDir>/<BVID>/cover.jpg`，报告里用相对路径嵌入，不热链 B站图片。
+- `bilibili_search({ query, page, order })`：站内搜视频，`order` 支持 `totalrank`（默认）、`pubdate`、`click`；返回去掉关键词高亮 HTML 的标题、BV号、UP、规范化时长（秒 + `mm:ss`/`h:mm:ss`）、链接、播放/弹幕/收藏等。适合寻找补档、切片或直播回放。遇到风控挑战（包括 `code 0` 但只带 `data.v_voucher`）时会明确报错，不伪装成“没有结果”。
+- `bilibili_series` 的 `uploads` 与合集 `videos` 现在会从第一页起连续翻页，直到达到 `limit`（默认 30，最大 500）或没有更多；返回值带 `total` / `returned` / `truncated`。`collections` 行为不变。
 
 ## 双语与格式
 
@@ -191,6 +201,10 @@ bilibili_asr_setup({ action: "status" })                                  # 查�
 bilibili_asr_setup({ action: "install", mode: "temporary", out_dir: "bili-out" })
 bilibili_asr_setup({ action: "remove", mode: "temporary" })
 bilibili_series({ url: "https://space.bilibili.com/588699709", kind: "collections" })
+bilibili_series({ url: "https://space.bilibili.com/588699709", kind: "uploads", limit: 200 })
+bilibili_comments({ url: "BV1puH46qE5x", sort: "hot", limit: 10, min_likes: 20, replies: 2, out: "bilibili/BV1puH46qE5x/comments.md" })
+bilibili_cover({ url: "BV1puH46qE5x", out: "bilibili/BV1puH46qE5x/frames/cover.jpg" })
+bilibili_search({ query: "视频标题 补档", order: "pubdate" })
 ```
 
 `bilibili_subtitles` 默认返回：视频信息、所选轨道、校验/覆盖率统计、落盘 manifest，以及一个受长度限制的 `part` 和 `next_cursor`；需要旧的完整 `timeline`/`transcript`/`segments` 形状时传 `legacy_full: true`。`bilibili_transcript_part` 与 `bilibili_transcript_search` 读取已落盘文稿（跟随重切后的 cursor 会恢复同一 packing）。`bilibili_transcribe` 写的是同一套分段 bundle，因此 part/search 工具对 ASR 结果同样可用；其 `source` 为 `asr`，`asr.provider` 为 `bcut` 或 `faster-whisper`。
@@ -201,6 +215,7 @@ bilibili_series({ url: "https://space.bilibili.com/588699709", kind: "collection
 - Bcut 是 B站 的服务。分片上传路径没有观测到时长上限——9、30、66 分钟的视频都通过——但某个具体音频仍可能失败：音频下载失败、分片上传失败，或 poll 到 `state 3`。这三种失败都由可选本地兜底覆盖。
 - 可选 faster-whisper 兜底不随插件打包：首次本地使用要下载模型，转写质量取决于模型规格；`small` 是速度与准确度的折中。Bcut 输出通常没有标点；faster-whisper 会带标点，但两者都可能出现同音错字。
 - B站 限流较严，抽取失败通常是暂时的。
+- 评论区、站内搜索与 UP 投稿列表同样受 B站风控影响；保存的登录态与匿名设备号可能降低触发概率，但不保证完全豁免。
 - 多分P视频按 `page` 参数一集一集处理。
 
 ## 上游与归属

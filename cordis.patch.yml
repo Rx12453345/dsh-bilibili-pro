@@ -1,8 +1,9 @@
 # dsh-bilibili-pro bundle patch: one row that registers the
-# `bilibili-video-analysis` skill and the nine tools:
-#   bilibili_login / bilibili_video_info / bilibili_subtitles /
+# `bilibili-video-analysis` skill and the twelve tools:
+#   bilibili_login / bilibili_video_info / bilibili_comments / bilibili_subtitles /
 #   bilibili_transcript_part / bilibili_transcript_search / bilibili_frames /
-#   bilibili_transcribe / bilibili_asr_setup / bilibili_series.
+#   bilibili_cover / bilibili_transcribe / bilibili_asr_setup / bilibili_series /
+#   bilibili_search.
 #
 # `bilibili_transcribe` uses Bilibili's own Bcut (必剪) ASR by default: no local
 # model, no sign-in. faster-whisper is an OPTIONAL fallback that the plugin does

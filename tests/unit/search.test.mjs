@@ -56,13 +56,13 @@ test('normalizeSearchItem strips markup and normalizes duration and counters', (
     mid: 9,
     duration: '03:21',
     url: 'ignored',
-    arcurl: '',
+    arcurl: 'http://www.bilibili.com/video/av42',
     play: '1.2万',
     video_review: '1,234',
     favorites: 6,
     pubdate: 1_700_000_000,
     description: '<em>简介</em> &amp; 说明',
-    pic: 'https://i0.hdslb.com/cover.jpg',
+    pic: '//i0.hdslb.com/cover.jpg',
   })
   assert.equal(item.bvid, 'BV1xx411c7mD')
   assert.equal(item.aid, 42)

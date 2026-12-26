@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- Release version is the plugin version, independent of the DSH version: plugin `0.4.0` supports DeepSeek Harness `0.3.0-rc.5` and `0.4.0-alpha.2`.
+- Add `bilibili_cover`: download a video's cover through the shared HTTP client, validate that the response is an image, and save it locally (default `<outDir>/<BVID>/cover.jpg`; `out` overrides the path).
+- Add `bilibili_comments`: standalone comment-section access with paging, `hot`/`time` ordering, minimum likes/length filters, bounded child replies and optional Markdown output. The existing `bilibili_video_info` comment fallback keeps its original summary shape and thresholds.
+- `bilibili_series` now walks consecutive pages for `uploads` and collection `videos` up to `limit` (default 30, maximum 500), returns `total` / `returned` / `truncated`, and formats colon-style listing durations correctly. `collections` and the existing default behavior are preserved.
+- Add `bilibili_search`: WBI-signed site-wide video search with `query`, `page` and `order` (`totalrank` / `pubdate` / `click`), normalized titles with highlight HTML removed, normalized durations and counters, and Markdown output. Intended for finding reuploads, clips and live replays of removed videos. A code-0 risk-control challenge (`data.v_voucher`) is reported as an explicit error rather than an empty result, and WBI keys are still read from signed-out `nav` responses (code -101).
+- Update the 12-tool documentation and skill workflow: comments may be quoted as reader opinions even when subtitles exist, covers must be downloaded locally with `bilibili_cover`, and a removed original is searched through `bilibili_search` plus full `bilibili_series` upload listings before reporting it unavailable.
+- Tests grow from 187 to 210, all passing with `npm run test:inprocess`. No live Bilibili network smoke was run by the author; independent review probed the live endpoint and found the risk-control challenge this release now reports explicitly.
+
 ## 0.3.2
 
 - Compatibility release only; production logic is unchanged. `engines.dsh` now declares `^0.3.0-rc.5 || ^0.4.0-alpha.2`, so both DSH 0.3.0-rc.5 and DSH 0.4.0-alpha.2 satisfy the plugin's declared DSH requirement.

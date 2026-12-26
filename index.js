@@ -81,13 +81,14 @@ const SKILL_DIR = new URL('./skills/bilibili-video-analysis/', import.meta.url)
 /** Routing description for the bundled skill. */
 const DESCRIPTION =
   'Analyze a Bilibili video from its validated AI/CC subtitle track, or from Bilibili\'s own Bcut (必剪) ' +
-  'ASR when the video has no track, with a paged and searchable transcript and picture-driven frame ' +
-  'capture through bilibili_frames at requested moments or scene changes; an optional faster-whisper ' +
+  'ASR when the video has no track, with a paged and searchable transcript, picture-driven frame capture ' +
+  'through bilibili_frames, a standalone comment reader, offline cover download, paginated channel uploads, ' +
+  'and site-wide video search; an optional faster-whisper ' +
   'runtime (installed on demand with bilibili_asr_setup, never bundled) covers audio Bcut cannot transcribe, and ' +
   'optional vision descriptions and citation hints are available when a local Ollama/llama.cpp or ' +
   'OpenAI-compatible endpoint is configured. Use when the user shares a bilibili.com or b23.tv video ' +
   'link and asks for a summary, notes, transcript, highlights, frames, or a written report; also use to ' +
-  'pull or search just the subtitle text. Not for other video sites.'
+  'pull or search just the subtitle text, read the comment section, or find reuploads and clips. Not for other video sites.'
 
 /**
  * Strip one leading YAML frontmatter block.
